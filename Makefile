@@ -1,13 +1,4 @@
-M=$(PWD)
-AUDIO_ROOT=$(KERNEL_SRC)/$(M)
-
-KBUILD_OPTIONS+=  AUDIO_ROOT=$(AUDIO_ROOT)
-
+# SPDX-License-Identifier: GPL-2.0
 all: modules
-
-clean:
-	$(MAKE) -C $(KERNEL_SRC) M=$(M) clean
-
-%:
-	$(MAKE) -C $(KERNEL_SRC) M=$(M) $@ $(KBUILD_OPTIONS)
-
+modules modules_install clean:
+	$(MAKE) -C $(KERNEL_SRC) M=$(M) $(KBUILD_OPTIONS) $@

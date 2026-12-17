@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-only
+load("//build/kernel/kleaf:kernel.bzl", "kernel_module")
+
+package(default_visibility = ["//visibility:public"])
+
+kernel_module(
+    name = "hdmi_codec_modules",
+    kernel_build = "//device/oneplus/aston:aston_kernel",
+    makefile = ["Makefile"],
+    srcs = [
+        "Kbuild",
+        "Makefile",
+        "hdmi-codec.c",
+        "//common:sound/soc/codecs/hdmi-codec.c",
+    ],
+    outs = ["snd-soc-hdmi-codec.ko"],
+)

@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0-only
+obj-m += snd-soc-hdmi-codec.o
+snd-soc-hdmi-codec-y := hdmi-codec.o
