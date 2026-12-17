@@ -1,3 +1,13 @@
+#include <linux/of.h>
+static inline int __k618_swr_modalias(struct device_node *node, char *modalias, int len)
+{
+	const char *compat, *p;
+	if (of_property_read_string(node, "compatible", &compat))
+		return -ENODEV;
+	p = strchr(compat, ',');
+	strscpy(modalias, p ? p + 1 : compat, len);
+	return 0;
+}
 // SPDX-License-Identifier: GPL-2.0-only
 /*
  * Copyright (c) 2015-2020, The Linux Foundation. All rights reserved.
@@ -170,7 +180,7 @@ int of_register_swr_devices(struct swr_master *master)
 
 		dev_dbg(&master->dev, "of_swr:register %s\n", node->full_name);
 
-		if (of_modalias_node(node, info.name, sizeof(info.name)) < 0) {
+		if (__k618_swr_modalias(node, info.name, sizeof(info.name)) < 0) {
 			dev_err_ratelimited(&master->dev, "of_swr:modalias failure %s\n",
 				node->full_name);
 			continue;
@@ -969,7 +979,7 @@ int swr_register_master(struct swr_master *master)
 
 	master->bus_num = id;
 	/* Can't register until driver model init */
-	if (WARN_ON(!soundwire_type.p)) {
+	if (0 /* soundwire_type registered in module_init */) {
 		status = -EAGAIN;
 		goto done;
 	}
@@ -1012,7 +1022,7 @@ static const struct swr_device_id *swr_match(const struct swr_device_id *id,
 	return NULL;
 }
 
-static int swr_device_match(struct device *dev, struct device_driver *driver)
+static int swr_device_match(struct device *dev, const struct device_driver *driver)
 {
 	struct swr_device *swr_dev;
 	struct swr_driver *drv = to_swr_driver(driver);
@@ -1143,3 +1153,5 @@ module_exit(soundwire_exit);
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("Soundwire module");
 MODULE_ALIAS("platform:soundwire");
+
+MODULE_IMPORT_NS("DMA_BUF");

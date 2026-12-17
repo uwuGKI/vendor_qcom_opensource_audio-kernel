@@ -344,7 +344,7 @@ err_pctrl_get:
 	return ret;
 }
 
-static int msm_cdc_pinctrl_remove(struct platform_device *pdev)
+static void msm_cdc_pinctrl_remove(struct platform_device *pdev)
 {
 	struct msm_cdc_pinctrl_info *gpio_data;
 
@@ -361,7 +361,7 @@ static int msm_cdc_pinctrl_remove(struct platform_device *pdev)
 
 	devm_kfree(&pdev->dev, gpio_data);
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id msm_cdc_pinctrl_match[] = {
@@ -391,3 +391,5 @@ void msm_cdc_pinctrl_drv_exit(void)
 }
 MODULE_DESCRIPTION("MSM CODEC pin control platform driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

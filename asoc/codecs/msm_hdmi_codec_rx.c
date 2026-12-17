@@ -10,6 +10,24 @@
 #include <sound/core.h>
 #include <sound/pcm.h>
 #include <sound/soc.h>
+static int __k618_snd_soc_info_multi_ext(struct snd_kcontrol *kcontrol, struct snd_ctl_elem_info *uinfo)
+{
+	struct soc_mixer_control *mc = (struct soc_mixer_control *)kcontrol->private_value;
+	int max = mc->max;
+	uinfo->type = (max == 1 && !strstr(kcontrol->id.name, " Volume")) ? SNDRV_CTL_ELEM_TYPE_BOOLEAN : SNDRV_CTL_ELEM_TYPE_INTEGER;
+	uinfo->count = mc->num_channels;
+	uinfo->value.integer.min = 0;
+	uinfo->value.integer.max = mc->platform_max ? mc->platform_max : max;
+	return 0;
+}
+#ifndef SOC_SINGLE_MULTI_EXT
+#define SOC_SINGLE_MULTI_EXT(xname, xreg, xshift, xmax, xinvert, xcount, xhandler_get, xhandler_put) \
+{ .iface = SNDRV_CTL_ELEM_IFACE_MIXER, .name = xname, .info = __k618_snd_soc_info_multi_ext, \
+  .get = xhandler_get, .put = xhandler_put, \
+  .private_value = (unsigned long)&(struct soc_mixer_control) \
+  {.reg = xreg, .shift = xshift, .rshift = xshift, .max = xmax, .num_channels = xcount, .platform_max = xmax, .invert = xinvert} }
+#endif
+
 #include <linux/soc/qcom/msm_ext_display.h>
 
 #define DRV_NAME "HDMI_codec"
@@ -366,7 +384,7 @@ static int msm_ext_disp_audio_device_get(struct snd_kcontrol *kcontrol,
 			snd_soc_kcontrol_component(kcontrol);
 	struct msm_ext_disp_audio_codec_rx_data *codec_data;
 	int rc = 0;
-	int dai_id = ((struct soc_multi_mixer_control *)
+	int dai_id = ((struct soc_mixer_control *)
 				kcontrol->private_value)->shift;
 
 	if (dai_id <= 0 || dai_id >= DP_DAI_MAX) {
@@ -398,7 +416,7 @@ static int msm_ext_disp_audio_device_set(struct snd_kcontrol *kcontrol,
 			snd_soc_kcontrol_component(kcontrol);
 	struct msm_ext_disp_audio_codec_rx_data *codec_data;
 	int rc = 0;
-	int dai_id = ((struct soc_multi_mixer_control *)
+	int dai_id = ((struct soc_mixer_control *)
 				kcontrol->private_value)->shift;
 
 	if (dai_id <= 0 || dai_id >= DP_DAI_MAX) {
@@ -889,11 +907,11 @@ static int msm_ext_disp_audio_codec_rx_plat_probe(
 		ARRAY_SIZE(msm_ext_disp_audio_codec_rx_dais));
 }
 
-static int msm_ext_disp_audio_codec_rx_plat_remove(
+static void msm_ext_disp_audio_codec_rx_plat_remove(
 		struct platform_device *pdev)
 {
 	snd_soc_unregister_component(&pdev->dev);
-	return 0;
+	return;
 }
 static const struct of_device_id msm_ext_disp_audio_codec_rx_dt_match[] = {
 	{ .compatible = "qcom,msm-ext-disp-audio-codec-rx", },
@@ -934,3 +952,5 @@ module_exit(msm_ext_disp_audio_codec_rx_exit);
 
 MODULE_DESCRIPTION("MSM External Display Audio CODEC Driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

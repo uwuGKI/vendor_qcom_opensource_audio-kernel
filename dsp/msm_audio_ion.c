@@ -59,7 +59,7 @@ struct msm_audio_ion_private {
 
 struct msm_audio_alloc_data {
 	size_t len;
-	struct dma_buf_map *vmap;
+	struct iosys_map *vmap;
 	struct dma_buf *dma_buf;
 	struct dma_buf_attachment *attach;
 	struct sg_table *table;
@@ -103,7 +103,7 @@ static void msm_audio_ion_add_allocation(
 
 /* This function is called with ion_data list mutex lock */
 static int msm_audio_ion_map_kernel(struct dma_buf *dma_buf,
-	struct msm_audio_ion_private *ion_data, struct dma_buf_map *dma_vmap)
+	struct msm_audio_ion_private *ion_data, struct iosys_map *dma_vmap)
 {
 	int rc = 0;
 	struct msm_audio_alloc_data *alloc_data = NULL;
@@ -114,7 +114,7 @@ static int msm_audio_ion_map_kernel(struct dma_buf *dma_buf,
 		goto exit;
 	}
 
-	rc = dma_buf_vmap(dma_buf, dma_vmap);
+	rc = dma_buf_vmap_unlocked(dma_buf, dma_vmap);
 	if (rc) {
 		pr_err("%s: kernel mapping of dma_buf failed\n",
 		       __func__);
@@ -148,7 +148,7 @@ static int msm_audio_dma_buf_map(struct dma_buf *dma_buf,
 
 	struct msm_audio_alloc_data *alloc_data = NULL;
 	int rc = 0;
-	struct dma_buf_map *dma_vmap = NULL;
+	struct iosys_map *dma_vmap = NULL;
 	struct device *cb_dev = ion_data->cb_dev;
 
 	dma_vmap = kzalloc(sizeof(*dma_vmap), GFP_KERNEL);
@@ -181,7 +181,7 @@ static int msm_audio_dma_buf_map(struct dma_buf *dma_buf,
 	 * read buffer, hence the request is bi-directional
 	 * to accommodate both read and write mappings.
 	 */
-	alloc_data->table = dma_buf_map_attachment(alloc_data->attach,
+	alloc_data->table = dma_buf_map_attachment_unlocked(alloc_data->attach,
 				DMA_BIDIRECTIONAL);
 	if (IS_ERR(alloc_data->table)) {
 		rc = PTR_ERR(alloc_data->table);
@@ -242,7 +242,7 @@ static int msm_audio_dma_buf_unmap(struct dma_buf *dma_buf, struct msm_audio_ion
 
 		if (alloc_data->dma_buf == dma_buf) {
 			found = true;
-			dma_buf_unmap_attachment(alloc_data->attach,
+			dma_buf_unmap_attachment_unlocked(alloc_data->attach,
 						 alloc_data->table,
 						 DMA_BIDIRECTIONAL);
 
@@ -286,7 +286,8 @@ static int msm_audio_ion_get_phys(struct dma_buf *dma_buf,
 		*addr |= ion_data->smmu_sid_bits;
 	}
 
-	pr_debug("phys=%pK, len=%zd, rc=%d\n", &(*addr), *len, rc);
+	pr_info("%s: mapped addr=0x%llx, len=%zu, is_iova=%d\n",
+		__func__, (unsigned long long)(*addr), *len, is_iova);
 err:
 	return rc;
 }
@@ -294,7 +295,7 @@ err:
 static int msm_audio_ion_unmap_kernel(struct dma_buf *dma_buf, struct msm_audio_ion_private *ion_data)
 {
 	int rc = 0;
-	struct dma_buf_map *dma_vmap = NULL;
+	struct iosys_map *dma_vmap = NULL;
 	struct msm_audio_alloc_data *alloc_data = NULL;
 	struct device *cb_dev = ion_data->cb_dev;
 
@@ -318,7 +319,7 @@ static int msm_audio_ion_unmap_kernel(struct dma_buf *dma_buf, struct msm_audio_
 		goto err;
 	}
 
-	dma_buf_vunmap(dma_buf, dma_vmap);
+	dma_buf_vunmap_unlocked(dma_buf, dma_vmap);
 
 	rc = dma_buf_end_cpu_access(dma_buf, DMA_BIDIRECTIONAL);
 	if (rc) {
@@ -333,7 +334,7 @@ err:
 
 /* This function is called with ion_data list mutex lock */
 static int msm_audio_ion_buf_map(struct dma_buf *dma_buf, dma_addr_t *paddr,
-				 size_t *plen, struct dma_buf_map *dma_vmap,
+				 size_t *plen, struct iosys_map *dma_vmap,
 				 struct msm_audio_ion_private *ion_data)
 {
 	int rc = 0;
@@ -535,7 +536,7 @@ void msm_audio_get_handle(int fd, void **handle)
  */
 static int msm_audio_ion_import(struct dma_buf **dma_buf, int fd,
 			unsigned long *ionflag, size_t bufsz,
-			dma_addr_t *paddr, size_t *plen, struct dma_buf_map *dma_vmap,
+			dma_addr_t *paddr, size_t *plen, struct iosys_map *dma_vmap,
 			struct msm_audio_ion_private *ion_data)
 {
 	int rc = 0;
@@ -723,7 +724,7 @@ static long msm_audio_ion_ioctl(struct file *file, unsigned int ioctl_num,
 	void *mem_handle;
 	dma_addr_t paddr;
 	size_t pa_len = 0;
-	struct dma_buf_map *dma_vmap = NULL;
+	struct iosys_map *dma_vmap = NULL;
 	int ret = 0;
 	int dest_perms_map[2] = {PERM_READ | PERM_WRITE, PERM_READ | PERM_WRITE};
 	int source_vm_map[1] = {VMID_HLOS};
@@ -738,7 +739,7 @@ static long msm_audio_ion_ioctl(struct file *file, unsigned int ioctl_num,
 	pr_debug("%s ioctl num %u\n", __func__, ioctl_num);
 	switch (ioctl_num) {
 	case IOCTL_MAP_PHYS_ADDR:
-		dma_vmap = kzalloc(sizeof(struct msm_audio_fd_data), GFP_KERNEL);
+		dma_vmap = kzalloc(sizeof(*dma_vmap), GFP_KERNEL);
 		if (!dma_vmap)
 			return -ENOMEM;
 		msm_audio_fd_data = kzalloc((sizeof(struct msm_audio_fd_data)),
@@ -839,8 +840,7 @@ static int msm_audio_ion_reg_chrdev(struct msm_audio_ion_private *ion_data)
 		return ret;
 	}
 	pr_debug("%s major number %d", __func__, MAJOR(ion_data->ion_major));
-	ion_data->ion_class = class_create(THIS_MODULE,
-					ion_data->driver_name);
+	ion_data->ion_class = class_create(ion_data->driver_name);
 	if (IS_ERR(ion_data->ion_class)) {
 		ret = PTR_ERR(ion_data->ion_class);
 		pr_err("%s class create failed. ret : %d", __func__, ret);
@@ -933,7 +933,22 @@ static int msm_audio_ion_probe(struct platform_device *pdev)
 #endif
 	dev_dbg(dev, "%s: adsp is ready\n", __func__);
 	if (smmu_enabled) {
+		u32 addr_pool[2] = {0, 0};
+
 		msm_audio_ion_data->driver_name = "msm_audio_ion";
+		if (!dev->dma_mask)
+			dev->dma_mask = &dev->coherent_dma_mask;
+		dma_set_mask_and_coherent(dev, DMA_BIT_MASK(32));
+		if (!of_property_read_u32_array(dev->of_node,
+						"qcom,iommu-dma-addr-pool",
+						addr_pool, 2) &&
+		    addr_pool[1] > 0) {
+			dev->bus_dma_limit = (u64)addr_pool[0] +
+					     (u64)addr_pool[1] - 1ULL;
+			dev_info(dev, "%s: constrained IOVA pool [0x%x..0x%llx]\n",
+				 __func__, addr_pool[0],
+				 (unsigned long long)dev->bus_dma_limit);
+		}
 		rc = of_property_read_u32(dev->of_node,
 					msm_audio_ion_smmu,
 					&(msm_audio_ion_data->smmu_version));
@@ -990,13 +1005,13 @@ static int msm_audio_ion_probe(struct platform_device *pdev)
 	return rc;
 }
 
-static int msm_audio_ion_remove(struct platform_device *pdev)
+static void msm_audio_ion_remove(struct platform_device *pdev)
 {
 	struct msm_audio_ion_private *ion_data = dev_get_drvdata(&pdev->dev);
 	ion_data->smmu_enabled = 0;
 	ion_data->device_status = 0;
 	msm_audio_ion_unreg_chrdev(ion_data);
-	return 0;
+	return;
 }
 
 static struct platform_driver msm_audio_ion_driver = {
@@ -1025,3 +1040,5 @@ module_init(msm_audio_ion_init);
 module_exit(msm_audio_ion_exit);
 MODULE_DESCRIPTION("MSM Audio ION module");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

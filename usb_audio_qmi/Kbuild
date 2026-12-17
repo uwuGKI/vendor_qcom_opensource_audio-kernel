@@ -1,0 +1,7 @@
+PD_ROOT := $(abspath $(src)/../../platform-drivers)
+# SPDX-License-Identifier: GPL-2.0
+ccflags-y += -I$(src) -I$(srctree)/sound/usb -I$(srctree)/drivers/usb/host -DCONFIG_SND_USB_AUDIO_QMI_MODULE=1 
+obj-m += snd-usb-audio-qmi.o
+snd-usb-audio-qmi-y := usb_audio_qmi_v01.o qc_audio_offload.o mixer_usb_offload.o
+
+CFLAGS_qc_audio_offload.o += -Wno-unused-function

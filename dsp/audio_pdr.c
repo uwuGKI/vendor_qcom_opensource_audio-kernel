@@ -32,7 +32,7 @@ void *audio_pdr_service_register(int domain_id, void (*cb)(int, char *, void *))
 	audio_pdr_services[domain_id].pdr_handle = pdr_handle_alloc(cb, NULL);
 
 	if (domain_id == AUDIO_PDR_DOMAIN_ADSP)
-		return pdr_add_service_lookup(audio_pdr_services[domain_id].pdr_handle,
+		return pdr_add_lookup(audio_pdr_services[domain_id].pdr_handle,
 				audio_pdr_services[domain_id].service_name,
 				audio_pdr_services[domain_id].service_path);
 	else
@@ -69,3 +69,5 @@ module_exit(audio_pdr_late_exit);
 
 MODULE_DESCRIPTION("PDR framework driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

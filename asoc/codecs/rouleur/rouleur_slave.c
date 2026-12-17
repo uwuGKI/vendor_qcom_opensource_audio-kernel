@@ -442,3 +442,5 @@ module_exit(rouleur_slave_exit);
 
 MODULE_DESCRIPTION("Rouleur Swr Slave driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

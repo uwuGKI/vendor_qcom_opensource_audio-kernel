@@ -686,3 +686,5 @@ EXPORT_SYMBOL(wcd_resmgr_post_init);
 
 MODULE_DESCRIPTION("wcd9xxx resmgr v2 module");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

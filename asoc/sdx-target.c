@@ -262,7 +262,7 @@ static int sdx_mi2s_startup(struct snd_pcm_substream *substream)
 {
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
 	struct snd_soc_card *card = rtd->card;
-	struct snd_soc_dai *codec_dai = asoc_rtd_to_codec(rtd, 0);
+	struct snd_soc_dai *codec_dai = snd_soc_rtd_to_codec(rtd, 0);
 	struct msm_asoc_mach_data *pdata = snd_soc_card_get_drvdata(card);
 	int ret = 0;
 
@@ -1333,7 +1333,7 @@ err:
 	return ret;
 }
 
-static int msm_asoc_machine_remove(struct platform_device *pdev)
+static void msm_asoc_machine_remove(struct platform_device *pdev)
 {
 	struct snd_soc_card *card = platform_get_drvdata(pdev);
 	struct msm_asoc_mach_data *pdata = NULL;
@@ -1351,7 +1351,7 @@ static int msm_asoc_machine_remove(struct platform_device *pdev)
 		snd_soc_unregister_card(card);
 	msm_audio_remove_qos_request();
 
-	return 0;
+	return;
 }
 
 static struct platform_driver sdx_asoc_machine_driver = {
@@ -1372,3 +1372,5 @@ MODULE_DESCRIPTION("ALSA SoC msm");
 MODULE_LICENSE("GPL v2");
 MODULE_ALIAS("platform:" DRV_NAME);
 MODULE_DEVICE_TABLE(of, sdx_asoc_machine_of_match);
+
+MODULE_IMPORT_NS("DMA_BUF");

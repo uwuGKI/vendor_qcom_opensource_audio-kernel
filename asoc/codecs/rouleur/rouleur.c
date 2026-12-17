@@ -92,7 +92,6 @@ static struct regmap_irq_chip rouleur_regmap_irq_chip = {
 	.mask_base = ROULEUR_DIG_SWR_INTR_MASK_0,
 	.ack_base = ROULEUR_DIG_SWR_INTR_CLEAR_0,
 	.use_ack = 1,
-	.type_base = ROULEUR_DIG_SWR_INTR_LEVEL_0,
 	.runtime_pm = false,
 	.handle_post_irq = rouleur_handle_post_irq,
 	.irq_drv_data = NULL,
@@ -1590,9 +1589,9 @@ static int rouleur_get_compander(struct snd_kcontrol *kcontrol,
 				snd_soc_kcontrol_component(kcontrol);
 	struct rouleur_priv *rouleur = snd_soc_component_get_drvdata(component);
 	bool hphr;
-	struct soc_multi_mixer_control *mc;
+	struct soc_mixer_control *mc;
 
-	mc = (struct soc_multi_mixer_control *)(kcontrol->private_value);
+	mc = (struct soc_mixer_control *)(kcontrol->private_value);
 	hphr = mc->shift;
 
 	ucontrol->value.integer.value[0] = hphr ? rouleur->comp2_enable :
@@ -1608,9 +1607,9 @@ static int rouleur_set_compander(struct snd_kcontrol *kcontrol,
 	struct rouleur_priv *rouleur = snd_soc_component_get_drvdata(component);
 	int value = ucontrol->value.integer.value[0];
 	bool hphr;
-	struct soc_multi_mixer_control *mc;
+	struct soc_mixer_control *mc;
 
-	mc = (struct soc_multi_mixer_control *)(kcontrol->private_value);
+	mc = (struct soc_mixer_control *)(kcontrol->private_value);
 	hphr = mc->shift;
 	if (hphr)
 		rouleur->comp2_enable = value;
@@ -2789,12 +2788,12 @@ static int rouleur_probe(struct platform_device *pdev)
 					&rouleur_comp_ops, match);
 }
 
-static int rouleur_remove(struct platform_device *pdev)
+static void rouleur_remove(struct platform_device *pdev)
 {
 	component_master_del(&pdev->dev, &rouleur_comp_ops);
 	dev_set_drvdata(&pdev->dev, NULL);
 
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_PM_SLEEP
@@ -2822,3 +2821,5 @@ module_platform_driver(rouleur_codec_driver);
 MODULE_DESCRIPTION("Rouleur Codec driver");
 MODULE_LICENSE("GPL v2");
 
+
+MODULE_IMPORT_NS("DMA_BUF");

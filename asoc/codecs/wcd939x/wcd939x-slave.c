@@ -420,3 +420,5 @@ module_exit(wcd939x_slave_exit);
 
 MODULE_DESCRIPTION("WCD939X Swr Slave driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

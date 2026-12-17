@@ -245,7 +245,7 @@ static int wcd_gpio_get(struct gpio_chip *chip, unsigned int pin)
 	return value;
 }
 
-static void wcd_gpio_set(struct gpio_chip *chip, unsigned int pin, int value)
+static int wcd_gpio_set(struct gpio_chip *chip, unsigned int pin, int value)
 {
 	struct wcd_gpio_priv *priv_data = gpiochip_get_data(chip);
 	unsigned long config;
@@ -253,6 +253,7 @@ static void wcd_gpio_set(struct gpio_chip *chip, unsigned int pin, int value)
 	config = pinconf_to_config_packed(PIN_CONFIG_OUTPUT, value);
 
 	wcd_config_set(priv_data->ctrl, pin, &config, 1);
+	return 0;
 }
 
 static const struct gpio_chip wcd_gpio_chip = {
@@ -396,13 +397,13 @@ err_priv_alloc:
 	return ret;
 }
 
-static int wcd_pinctrl_remove(struct platform_device *pdev)
+static void wcd_pinctrl_remove(struct platform_device *pdev)
 {
 	struct wcd_gpio_priv *priv_data = platform_get_drvdata(pdev);
 
 	gpiochip_remove(&priv_data->chip);
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id wcd_pinctrl_of_match[] = {
@@ -426,3 +427,5 @@ module_platform_driver(wcd_pinctrl_driver);
 
 MODULE_DESCRIPTION("Qualcomm Technologies, Inc WCD GPIO pin control driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

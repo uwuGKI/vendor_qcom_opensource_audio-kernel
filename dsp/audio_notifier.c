@@ -680,9 +680,9 @@ static int audio_notify_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int audio_notify_remove(struct platform_device *pdev)
+static void audio_notify_remove(struct platform_device *pdev)
 {
-	return 0;
+	return;
 }
 
 static const struct of_device_id adsp_notify_dt_match[] = {
@@ -717,3 +717,5 @@ module_exit(audio_notifier_exit);
 MODULE_SOFTDEP("pre: qcom_q6v5_pas");
 MODULE_DESCRIPTION("Audio notifier driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

@@ -2717,3 +2717,5 @@ static enum cpe_svc_result cpe_tgt_wcd9335_init(
 
 MODULE_DESCRIPTION("WCD CPE Services");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

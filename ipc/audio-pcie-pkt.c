@@ -765,8 +765,7 @@ static int audio_pkt_platform_driver_probe(struct platform_device *pdev)
 		goto err_chrdev;
 	}
 
-	audpkt_dev->audio_pkt_class = class_create(THIS_MODULE,
-						   AUDPKT_DRIVER_NAME);
+	audpkt_dev->audio_pkt_class = class_create(AUDPKT_DRIVER_NAME);
 	if (IS_ERR(audpkt_dev->audio_pkt_class)) {
 		ret = PTR_ERR(audpkt_dev->audio_pkt_class);
 		AUDIO_PKT_ERR("class_create failed ret:%ld\n",
@@ -842,7 +841,7 @@ done:
  * This function is called when the underlying device tree driver
  * removes a platform device, mapped to a Audio packet device.
  */
-static int audio_pkt_platform_driver_remove(struct platform_device *adev)
+static void audio_pkt_platform_driver_remove(struct platform_device *adev)
 {
 	struct audio_pkt_priv *ap_priv = platform_get_drvdata(adev);
 	struct audio_pkt_device *audpkt_dev = ap_priv->ap_dev;
@@ -862,7 +861,7 @@ static int audio_pkt_platform_driver_remove(struct platform_device *adev)
 
 	AUDIO_PKT_INFO("Audio Packet Port Driver Removed\n");
 
-	return -1;
+	return;
 
 }
 
@@ -898,3 +897,5 @@ module_exit(audio_pkt_exit);
 
 MODULE_DESCRIPTION("MSM Audio Packet Driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

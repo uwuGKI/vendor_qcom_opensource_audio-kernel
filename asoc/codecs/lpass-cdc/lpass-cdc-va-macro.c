@@ -50,7 +50,12 @@
 #define LPASS_CDC_VA_MACRO_ADC_MUX_CFG_OFFSET 0x8
 #define LPASS_CDC_VA_MACRO_ADC_MODE_CFG0_SHIFT 1
 
+#ifndef OPLUS_ARCH_EXTENDS
+/* Modify for pop noise when start dmic */
 #define LPASS_CDC_VA_TX_DMIC_UNMUTE_DELAY_MS       40
+#else /* OPLUS_ARCH_EXTENDS */
+#define LPASS_CDC_VA_TX_DMIC_UNMUTE_DELAY_MS       50
+#endif /* OPLUS_ARCH_EXTENDS */
 #define LPASS_CDC_VA_TX_AMIC_UNMUTE_DELAY_MS       100
 #define LPASS_CDC_VA_TX_DMIC_HPF_DELAY_MS       300
 #define LPASS_CDC_VA_TX_AMIC_HPF_DELAY_MS       300
@@ -59,9 +64,21 @@
 #define LPASS_CDC_VA_MACRO_CHILD_DEVICES_MAX 3
 
 static const DECLARE_TLV_DB_SCALE(digital_gain, 0, 1, 0);
+
+#ifndef OPLUS_ARCH_EXTENDS
+/* Modify for set amic and dmic unmute delay alone */
 static int va_tx_unmute_delay = LPASS_CDC_VA_TX_DMIC_UNMUTE_DELAY_MS;
 module_param(va_tx_unmute_delay, int, 0664);
 MODULE_PARM_DESC(va_tx_unmute_delay, "delay to unmute the tx path");
+#else /* OPLUS_ARCH_EXTENDS */
+static int va_tx_amic_unmute_delay = LPASS_CDC_VA_TX_AMIC_UNMUTE_DELAY_MS;
+module_param(va_tx_amic_unmute_delay, int, 0664);
+MODULE_PARM_DESC(va_tx_amic_unmute_delay, "delay to unmute the tx amic path");
+
+static int va_tx_dmic_unmute_delay = LPASS_CDC_VA_TX_DMIC_UNMUTE_DELAY_MS;
+module_param(va_tx_dmic_unmute_delay, int, 0664);
+MODULE_PARM_DESC(va_tx_dmic_unmute_delay, "delay to unmute the tx dmic path");
+#endif /* OPLUS_ARCH_EXTENDS */
 
 static int lpass_cdc_va_macro_core_vote(void *handle, bool enable);
 enum {
@@ -897,8 +914,8 @@ static int lpass_cdc_va_macro_tx_mixer_get(struct snd_kcontrol *kcontrol,
 		snd_soc_dapm_kcontrol_widget(kcontrol);
 	struct snd_soc_component *component =
 				snd_soc_dapm_to_component(widget->dapm);
-	struct soc_multi_mixer_control *mixer =
-		((struct soc_multi_mixer_control *)kcontrol->private_value);
+	struct soc_mixer_control *mixer =
+		((struct soc_mixer_control *)kcontrol->private_value);
 	u32 dai_id = widget->shift;
 	u32 dec_id = mixer->shift;
 	struct device *va_dev = NULL;
@@ -923,8 +940,8 @@ static int lpass_cdc_va_macro_tx_mixer_put(struct snd_kcontrol *kcontrol,
 	struct snd_soc_component *component =
 				snd_soc_dapm_to_component(widget->dapm);
 	struct snd_soc_dapm_update *update = NULL;
-	struct soc_multi_mixer_control *mixer =
-		((struct soc_multi_mixer_control *)kcontrol->private_value);
+	struct soc_mixer_control *mixer =
+		((struct soc_mixer_control *)kcontrol->private_value);
 	u32 dai_id = widget->shift;
 	u32 dec_id = mixer->shift;
 	u32 enable = ucontrol->value.integer.value[0];
@@ -948,8 +965,19 @@ static int lpass_cdc_va_macro_tx_mixer_put(struct snd_kcontrol *kcontrol,
 			dev_err_ratelimited(component->dev, "%s: channel is already disabled, dec_id = %d, dai_id = %d\n",
 					__func__, dec_id, dai_id);
 		} else {
+#ifndef OPLUS_ARCH_EXTENDS
+/* fix channels number mismatch issues */
 			va_priv->active_ch_cnt[dai_id]--;
 			clear_bit(dec_id, &va_priv->active_ch_mask[dai_id]);
+#else /* OPLUS_ARCH_EXTENDS */
+			if (va_priv->active_ch_cnt[dai_id] > 0) {
+				clear_bit(dec_id, &va_priv->active_ch_mask[dai_id]);
+				va_priv->active_ch_cnt[dai_id]--;
+			} else {
+				pr_err("%s: dai_id:%d, active_ch_cnt: %d\n", __func__,
+					dai_id, va_priv->active_ch_cnt[dai_id]);
+			}
+#endif /* OPLUS_ARCH_EXTENDS */
 		}
 	}
 
@@ -1060,12 +1088,25 @@ static int lpass_cdc_va_macro_enable_dec(struct snd_soc_dapm_widget *w,
 					    TX_HPF_CUT_OFF_FREQ_MASK,
 					    CF_MIN_3DB_150HZ << 5);
 		}
+		#ifndef OPLUS_ARCH_EXTENDS
+		/* Modify for set amic and dmic unmute delay alone */
 		if (is_amic_enabled(component, decimator)) {
 			hpf_delay = LPASS_CDC_VA_TX_AMIC_HPF_DELAY_MS;
 			unmute_delay = LPASS_CDC_VA_TX_AMIC_UNMUTE_DELAY_MS;
 			if (va_tx_unmute_delay < unmute_delay)
 				va_tx_unmute_delay = unmute_delay;
 		}
+		#else /* OPLUS_ARCH_EXTENDS */
+		if (is_amic_enabled(component, decimator)) {
+			hpf_delay = LPASS_CDC_VA_TX_AMIC_HPF_DELAY_MS;
+			unmute_delay = LPASS_CDC_VA_TX_AMIC_UNMUTE_DELAY_MS;
+			if (unmute_delay < va_tx_amic_unmute_delay)
+				unmute_delay = va_tx_amic_unmute_delay;
+		} else {
+			if (unmute_delay < va_tx_dmic_unmute_delay)
+				unmute_delay = va_tx_dmic_unmute_delay;
+		}
+		#endif /* OPLUS_ARCH_EXTENDS */
 		snd_soc_component_update_bits(component,
 				hpf_gate_reg, 0x03, 0x02);
 		if (!is_amic_enabled(component, decimator))
@@ -1085,7 +1126,12 @@ static int lpass_cdc_va_macro_enable_dec(struct snd_soc_dapm_widget *w,
 		lpass_cdc_va_macro_wake_enable(va_priv, 1);
 		queue_delayed_work(system_freezable_wq,
 				   &va_priv->va_mute_dwork[decimator].dwork,
+				   #ifndef OPLUS_ARCH_EXTENDS
+				   /* Modify for set amic and dmic unmute delay alone */
 				   msecs_to_jiffies(va_tx_unmute_delay));
+				   #else /* OPLUS_ARCH_EXTENDS */
+				   msecs_to_jiffies(unmute_delay));
+				   #endif /* OPLUS_ARCH_EXTENDS */
 		if (va_priv->va_hpf_work[decimator].hpf_cut_off_freq !=
 							CF_MIN_3DB_150HZ) {
 		lpass_cdc_va_macro_wake_enable(va_priv, 1);
@@ -1136,10 +1182,13 @@ static int lpass_cdc_va_macro_enable_dec(struct snd_soc_dapm_widget *w,
 		/* Disable TX CLK */
 		snd_soc_component_update_bits(component, tx_vol_ctl_reg,
 					0x20, 0x00);
+		#ifdef OPLUS_ARCH_EXTENDS
+		/* CR#3086735 - When switching from 16KHz to 48KHz recording, mute issue happens. */
 		snd_soc_component_update_bits(component, tx_vol_ctl_reg,
 					0x40, 0x40);
 		snd_soc_component_update_bits(component, tx_vol_ctl_reg,
 					0x40, 0x00);
+		#endif /* OPLUS_ARCH_EXTENDS */
 		snd_soc_component_update_bits(component, tx_vol_ctl_reg,
 					0x10, 0x00);
 		break;
@@ -1412,7 +1461,7 @@ static int lpass_cdc_va_macro_hw_params(struct snd_pcm_substream *substream,
 	return 0;
 }
 
-static int lpass_cdc_va_macro_get_channel_map(struct snd_soc_dai *dai,
+static int lpass_cdc_va_macro_get_channel_map(const struct snd_soc_dai *dai,
 				unsigned int *tx_num, unsigned int *tx_slot,
 				unsigned int *rx_num, unsigned int *rx_slot)
 {
@@ -2361,7 +2410,7 @@ reg_macro_fail:
 	return ret;
 }
 
-static int lpass_cdc_va_macro_remove(struct platform_device *pdev)
+static void lpass_cdc_va_macro_remove(struct platform_device *pdev)
 {
 	struct lpass_cdc_va_macro_priv *va_priv;
 	int count = 0;
@@ -2369,7 +2418,7 @@ static int lpass_cdc_va_macro_remove(struct platform_device *pdev)
 	va_priv = dev_get_drvdata(&pdev->dev);
 
 	if (!va_priv)
-		return -EINVAL;
+		return;
 	if (va_priv->is_used_va_swr_gpio) {
 		if (va_priv->swr_ctrl_data)
 			kfree(va_priv->swr_ctrl_data);
@@ -2386,7 +2435,7 @@ static int lpass_cdc_va_macro_remove(struct platform_device *pdev)
 	mutex_destroy(&va_priv->wlock);
 	if (va_priv->is_used_va_swr_gpio)
 		mutex_destroy(&va_priv->swr_clk_lock);
-	return 0;
+	return;
 }
 
 
@@ -2423,3 +2472,5 @@ module_platform_driver(lpass_cdc_va_macro_driver);
 
 MODULE_DESCRIPTION("LPASS codec VA macro driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

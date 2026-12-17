@@ -1842,9 +1842,9 @@ static void ep92_sysfs_remove(struct i2c_client *client,
 	sysfs_remove_group(&client->dev.kobj, &ep92_fs_attrs_group);
 }
 
-static int ep92_i2c_probe(struct i2c_client *client,
-	const struct i2c_device_id *id)
+static int ep92_i2c_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id = i2c_client_get_device_id(client);
 	struct ep92_pdata *ep92;
 	int ret;
 #if IS_ENABLED(CONFIG_DEBUG_FS)
@@ -1944,7 +1944,7 @@ err_reg:
 	return ret;
 }
 
-static int ep92_i2c_remove(struct i2c_client *client)
+static void ep92_i2c_remove(struct i2c_client *client)
 {
 	struct ep92_pdata *ep92;
 
@@ -1960,7 +1960,7 @@ static int ep92_i2c_remove(struct i2c_client *client)
 
 	ep92_sysfs_remove(client, ep92);
 
-	return 0;
+	return;
 }
 
 static const struct i2c_device_id ep92_i2c_id[] = {
@@ -2000,3 +2000,5 @@ module_exit(ep92_codec_exit);
 
 MODULE_DESCRIPTION("EP92 HDMI repeater/switch driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

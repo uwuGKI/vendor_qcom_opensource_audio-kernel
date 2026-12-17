@@ -207,3 +207,5 @@ struct regmap *__devm_regmap_init_swr(struct swr_device *swr,
 EXPORT_SYMBOL(__devm_regmap_init_swr);
 
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

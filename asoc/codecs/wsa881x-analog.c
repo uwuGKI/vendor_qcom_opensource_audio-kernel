@@ -1367,9 +1367,9 @@ static int wsa881x_populate_dt_pdata(struct device *dev, int wsa881x_index)
 	return ret;
 }
 
-static int wsa881x_i2c_probe(struct i2c_client *client,
-			const struct i2c_device_id *id)
+static int wsa881x_i2c_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id = i2c_client_get_device_id(client);
 	int ret = 0;
 	int wsa881x_index = 0;
 	struct wsa881x_pdata *pdata = NULL;
@@ -1585,7 +1585,7 @@ err:
 	return ret;
 }
 
-static int wsa881x_i2c_remove(struct i2c_client *client)
+static void wsa881x_i2c_remove(struct i2c_client *client)
 {
 	struct wsa881x_pdata *wsa881x = client->dev.platform_data;
 
@@ -1602,7 +1602,7 @@ static int wsa881x_i2c_remove(struct i2c_client *client)
 	}
 	i2c_set_clientdata(client, NULL);
 	kfree(wsa881x);
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_PM_SLEEP
@@ -1674,3 +1674,5 @@ module_exit(wsa881x_codec_exit);
 
 MODULE_DESCRIPTION("WSA881x Codec driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

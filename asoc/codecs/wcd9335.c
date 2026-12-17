@@ -2248,9 +2248,9 @@ static int tasha_get_iir_enable_audio_mixer(
 {
 	struct snd_soc_component *component =
 			snd_soc_kcontrol_component(kcontrol);
-	int iir_idx = ((struct soc_multi_mixer_control *)
+	int iir_idx = ((struct soc_mixer_control *)
 					kcontrol->private_value)->reg;
-	int band_idx = ((struct soc_multi_mixer_control *)
+	int band_idx = ((struct soc_mixer_control *)
 					kcontrol->private_value)->shift;
 	/* IIR filter band registers are at integer multiples of 16 */
 	u16 iir_reg = WCD9335_CDC_SIDETONE_IIR0_IIR_CTL + 16 * iir_idx;
@@ -2270,12 +2270,12 @@ static int tasha_hph_impedance_get(struct snd_kcontrol *kcontrol,
 {
 	uint32_t zl, zr;
 	bool hphr;
-	struct soc_multi_mixer_control *mc;
+	struct soc_mixer_control *mc;
 	struct snd_soc_component *component =
 			snd_soc_kcontrol_component(kcontrol);
 	struct tasha_priv *priv = snd_soc_component_get_drvdata(component);
 
-	mc = (struct soc_multi_mixer_control *)(kcontrol->private_value);
+	mc = (struct soc_mixer_control *)(kcontrol->private_value);
 	hphr = mc->shift;
 	wcd_mbhc_get_impedance(&priv->mbhc, &zl, &zr);
 	dev_dbg(component->dev, "%s: zl=%u(ohms), zr=%u(ohms)\n", __func__,
@@ -2347,8 +2347,8 @@ static int tasha_vi_feed_mixer_put(struct snd_kcontrol *kcontrol,
 			snd_soc_dapm_to_component(widget->dapm);
 	struct tasha_priv *tasha_p = snd_soc_component_get_drvdata(component);
 	struct wcd9xxx *core = tasha_p->wcd9xxx;
-	struct soc_multi_mixer_control *mixer =
-		((struct soc_multi_mixer_control *)kcontrol->private_value);
+	struct soc_mixer_control *mixer =
+		((struct soc_mixer_control *)kcontrol->private_value);
 	u32 dai_id = widget->shift;
 	u32 port_id = mixer->shift;
 	u32 enable = ucontrol->value.integer.value[0];
@@ -2414,8 +2414,8 @@ static int slim_tx_mixer_put(struct snd_kcontrol *kcontrol,
 	struct tasha_priv *tasha_p = snd_soc_component_get_drvdata(component);
 	struct wcd9xxx *core = dev_get_drvdata(component->dev->parent);
 	struct snd_soc_dapm_update *update = NULL;
-	struct soc_multi_mixer_control *mixer =
-		((struct soc_multi_mixer_control *)kcontrol->private_value);
+	struct soc_mixer_control *mixer =
+		((struct soc_mixer_control *)kcontrol->private_value);
 	u32 dai_id = widget->shift;
 	u32 port_id = mixer->shift;
 	u32 enable = ucontrol->value.integer.value[0];
@@ -2808,9 +2808,9 @@ static int tasha_put_iir_enable_audio_mixer(
 {
 	struct snd_soc_component *component =
 			snd_soc_kcontrol_component(kcontrol);
-	int iir_idx = ((struct soc_multi_mixer_control *)
+	int iir_idx = ((struct soc_mixer_control *)
 					kcontrol->private_value)->reg;
-	int band_idx = ((struct soc_multi_mixer_control *)
+	int band_idx = ((struct soc_mixer_control *)
 					kcontrol->private_value)->shift;
 	bool iir_band_en_status;
 	int value = ucontrol->value.integer.value[0];
@@ -2879,9 +2879,9 @@ static int tasha_get_iir_band_audio_mixer(
 {
 	struct snd_soc_component *component =
 			snd_soc_kcontrol_component(kcontrol);
-	int iir_idx = ((struct soc_multi_mixer_control *)
+	int iir_idx = ((struct soc_mixer_control *)
 					kcontrol->private_value)->reg;
-	int band_idx = ((struct soc_multi_mixer_control *)
+	int band_idx = ((struct soc_mixer_control *)
 					kcontrol->private_value)->shift;
 
 	ucontrol->value.integer.value[0] =
@@ -3464,9 +3464,9 @@ static int tasha_put_iir_band_audio_mixer(
 {
 	struct snd_soc_component *component =
 			snd_soc_kcontrol_component(kcontrol);
-	int iir_idx = ((struct soc_multi_mixer_control *)
+	int iir_idx = ((struct soc_mixer_control *)
 					kcontrol->private_value)->reg;
-	int band_idx = ((struct soc_multi_mixer_control *)
+	int band_idx = ((struct soc_mixer_control *)
 					kcontrol->private_value)->shift;
 
 	/*
@@ -3512,7 +3512,7 @@ static int tasha_get_compander(struct snd_kcontrol *kcontrol,
 
 	struct snd_soc_component *component =
 			snd_soc_kcontrol_component(kcontrol);
-	int comp = ((struct soc_multi_mixer_control *)
+	int comp = ((struct soc_mixer_control *)
 		    kcontrol->private_value)->shift;
 	struct tasha_priv *tasha = snd_soc_component_get_drvdata(component);
 
@@ -3526,7 +3526,7 @@ static int tasha_set_compander(struct snd_kcontrol *kcontrol,
 	struct snd_soc_component *component =
 			snd_soc_kcontrol_component(kcontrol);
 	struct tasha_priv *tasha = snd_soc_component_get_drvdata(component);
-	int comp = ((struct soc_multi_mixer_control *)
+	int comp = ((struct soc_mixer_control *)
 		    kcontrol->private_value)->shift;
 	int value = ucontrol->value.integer.value[0];
 
@@ -8153,7 +8153,7 @@ static int tasha_pinctl_mode_get(struct snd_kcontrol *kcontrol,
 	u16 ctl_reg;
 	u8 reg_val, pinctl_position;
 
-	pinctl_position = ((struct soc_multi_mixer_control *)
+	pinctl_position = ((struct soc_mixer_control *)
 					kcontrol->private_value)->shift;
 	switch (pinctl_position >> 3) {
 	case 0:
@@ -8192,7 +8192,7 @@ static int tasha_pinctl_mode_put(struct snd_kcontrol *kcontrol,
 
 	/* 1- high or low; 0- high Z */
 	pinctl_mode = ucontrol->value.integer.value[0];
-	pinctl_position = ((struct soc_multi_mixer_control *)
+	pinctl_position = ((struct soc_mixer_control *)
 					kcontrol->private_value)->shift;
 
 	switch (pinctl_position >> 3) {
@@ -11489,7 +11489,7 @@ static const struct snd_soc_dapm_widget tasha_dapm_widgets[] = {
 			    &anc_spkr_pa_switch),
 };
 
-static int tasha_get_channel_map(struct snd_soc_dai *dai,
+static int tasha_get_channel_map(const struct snd_soc_dai *dai,
 				 unsigned int *tx_num, unsigned int *tx_slot,
 				 unsigned int *rx_num, unsigned int *rx_slot)
 {
@@ -11547,8 +11547,8 @@ static int tasha_get_channel_map(struct snd_soc_dai *dai,
 }
 
 static int tasha_set_channel_map(struct snd_soc_dai *dai,
-				 unsigned int tx_num, unsigned int *tx_slot,
-				 unsigned int rx_num, unsigned int *rx_slot)
+				 unsigned int tx_num, const unsigned int *tx_slot,
+				 unsigned int rx_num, const unsigned int *rx_slot)
 {
 	struct tasha_priv *tasha;
 	struct wcd9xxx *core;
@@ -14765,7 +14765,7 @@ err_cdc_pwr:
 	return ret;
 }
 
-static int tasha_remove(struct platform_device *pdev)
+static void tasha_remove(struct platform_device *pdev)
 {
 	struct tasha_priv *tasha;
 	int count = 0;
@@ -14773,7 +14773,7 @@ static int tasha_remove(struct platform_device *pdev)
 	tasha = platform_get_drvdata(pdev);
 
 	if (!tasha)
-		return -EINVAL;
+		return;
 
 	snd_event_client_deregister(pdev->dev.parent);
 	for (count = 0; count < tasha->child_count &&
@@ -14788,7 +14788,7 @@ static int tasha_remove(struct platform_device *pdev)
 	mutex_destroy(&tasha->sb_clk_gear_lock);
 	snd_soc_unregister_component(&pdev->dev);
 	devm_kfree(&pdev->dev, tasha);
-	return 0;
+	return;
 }
 
 static struct platform_driver tasha_codec_driver = {
@@ -14808,3 +14808,5 @@ module_platform_driver(tasha_codec_driver);
 
 MODULE_DESCRIPTION("Tasha Codec driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

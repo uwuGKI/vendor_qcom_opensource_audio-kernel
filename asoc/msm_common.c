@@ -1,3 +1,4 @@
+#include <linux/cpu.h>
 // SPDX-License-Identifier: GPL-2.0-only
 /*
  * Copyright (c) 2020-2021, The Linux Foundation. All rights reserved.
@@ -493,12 +494,28 @@ done:
 
 int msm_common_snd_startup(struct snd_pcm_substream *substream)
 {
+	static const struct snd_pcm_hardware qcom_hostless_pcm_hw = {
+		.info			= SNDRV_PCM_INFO_INTERLEAVED |
+					  SNDRV_PCM_INFO_BLOCK_TRANSFER |
+					  SNDRV_PCM_INFO_PAUSE |
+					  SNDRV_PCM_INFO_RESUME,
+		.buffer_bytes_max	= 256 * 1024,
+		.period_bytes_min	= 32,
+		.period_bytes_max	= 64 * 1024,
+		.periods_min		= 1,
+		.periods_max		= 256,
+		.fifo_size		= 0,
+	};
 	int ret = 0;
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
 	struct snd_soc_card *card = rtd->card;
 	struct msm_common_pdata *pdata = msm_common_get_pdata(card);
 	const char *stream_name = rtd->dai_link->stream_name;
 	int index = get_mi2s_tdm_auxpcm_intf_index(stream_name);
+
+	/* Work around Linux 6.18 soc-utils dummy_dma_open() leaving runtime->hw zeroed */
+	if (substream->runtime && !substream->runtime->hw.buffer_bytes_max)
+		snd_soc_set_runtime_hwparams(substream, &qcom_hostless_pcm_hw);
 
 	dev_dbg(rtd->card->dev,
 		"%s: substream = %s  stream = %d\n",
@@ -638,8 +655,12 @@ static void msm_audio_add_qos_request(void)
                                                 __func__, ret, cpu);
 		pr_debug("%s set cpu affinity to logical core %d.\n", __func__, cpu);
 
+#ifndef OPLUS_ARCH_EXTENDS
 		/* Limit the request to 2 silver cpu cores. */
 		if (++num_req == 2)
+#else /* OPLUS_ARCH_EXTENDS */
+		if (++num_req == 3)
+#endif /* OPLUS_ARCH_EXTENDS */
 			break;
 	}
 }
@@ -963,8 +984,12 @@ static void msm_audio_update_qos_request(u32 latency)
 				pr_err("%s: failed to update latency of core %d, error %d \n",
 								__func__, cpu, ret);
 			}
-			/* Limit the request to 2 Silver CPU cores. */
-			if (++num_req == 2)
+#ifndef OPLUS_ARCH_EXTENDS
+		/* Limit the request to 2 silver cpu cores. */
+		if (++num_req == 2)
+#else /* OPLUS_ARCH_EXTENDS */
+		if (++num_req == 3)
+#endif /* OPLUS_ARCH_EXTENDS */
 				break;
 		}
 	}
@@ -1097,7 +1122,7 @@ static int msm_register_pm_qos_latency_controls(struct snd_soc_pcm_runtime *rtd)
 
 int msm_common_dai_link_init(struct snd_soc_pcm_runtime *rtd)
 {
-	struct snd_soc_dai *codec_dai = asoc_rtd_to_codec(rtd, 0);
+	struct snd_soc_dai *codec_dai = snd_soc_rtd_to_codec(rtd, 0);
 	struct snd_soc_component *component = NULL;
 	struct snd_soc_dai_link *dai_link = rtd->dai_link;
 	struct device *dev = rtd->card->dev;
@@ -1170,8 +1195,8 @@ int msm_common_dai_link_init(struct snd_soc_pcm_runtime *rtd)
 			pdata->id = SLIM;
 		} else {
 			pdata->id = CODEC_DMA;
-			if (rtd->num_codecs <= MAX_CODEC_DAI) {
-				pdata->num_codec_dai = rtd->num_codecs;
+			if (rtd->dai_link->num_codecs <= MAX_CODEC_DAI) {
+				pdata->num_codec_dai = rtd->dai_link->num_codecs;
 				for_each_rtd_codec_dais(rtd, index, codec_dai) {
 					pdata->dai[index] = codec_dai;
 				}

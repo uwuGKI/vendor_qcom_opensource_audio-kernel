@@ -679,18 +679,18 @@ err:
 	return ret;
 }
 
-static int lpass_cdc_clk_rsc_remove(struct platform_device *pdev)
+static void lpass_cdc_clk_rsc_remove(struct platform_device *pdev)
 {
 	struct lpass_cdc_clk_rsc *priv = dev_get_drvdata(&pdev->dev);
 
 	lpass_cdc_unregister_res_clk(&pdev->dev);
 	of_platform_depopulate(&pdev->dev);
 	if (!priv)
-		return -EINVAL;
+		return;
 	mutex_destroy(&priv->rsc_clk_lock);
 	mutex_destroy(&priv->fs_gen_lock);
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id lpass_cdc_clk_rsc_dt_match[] = {
@@ -721,3 +721,5 @@ void lpass_cdc_clk_rsc_mgr_exit(void)
 }
 MODULE_DESCRIPTION("LPASS codec clock resource manager driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

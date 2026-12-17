@@ -45,3 +45,5 @@ module_exit(wcd9xxx_core_exit);
 
 MODULE_DESCRIPTION("WCD9XXX CODEC core init driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

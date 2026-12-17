@@ -801,7 +801,12 @@ static int swrm_pcm_port_config(struct swr_mstr_ctrl *swrm, u8 port_num,
 				reg_addr = ((dir) ? SWRM_DIN_DP_PCM_PORT_CTRL(port_num) : \
 						SWRM_DOUT_DP_PCM_PORT_CTRL(port_num));
 				reg_val = enable ? 0x3 : 0x0;
+#ifndef OPLUS_ARCH_EXTENDS
+/* update proper reg value during pcm port config */
+				swr_master_write(swrm, reg_addr, enable);
+#else /* OPLUS_ARCH_EXTENDS */
 				swr_master_write(swrm, reg_addr, reg_val);
+#endif /* OPLUS_ARCH_EXTENDS */
 			} else if (stream_type == SWR_PCM) {
 				reg_addr = ((dir) ? SWRM_DIN_DP_PCM_PORT_CTRL(port_num) : \
 						SWRM_DOUT_DP_PCM_PORT_CTRL(port_num));
@@ -3189,7 +3194,7 @@ err_memory_fail:
 	return ret;
 }
 
-static int swrm_remove(struct platform_device *pdev)
+static void swrm_remove(struct platform_device *pdev)
 {
 	struct swr_mstr_ctrl *swrm = platform_get_drvdata(pdev);
 
@@ -3224,7 +3229,7 @@ static int swrm_remove(struct platform_device *pdev)
 	mutex_destroy(&swrm->runtime_lock);
 	cpu_latency_qos_remove_request(&swrm->pm_qos_req);
 	devm_kfree(&pdev->dev, swrm);
-	return 0;
+	return;
 }
 
 static int swrm_clk_pause(struct swr_mstr_ctrl *swrm)
@@ -4184,3 +4189,5 @@ module_exit(swrm_exit);
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("SoundWire Master Controller");
 MODULE_ALIAS("platform:swr-mstr");
+
+MODULE_IMPORT_NS("DMA_BUF");

@@ -482,7 +482,7 @@ static int lpi_gpio_get(struct gpio_chip *chip, unsigned int pin)
 	return value;
 }
 
-static void lpi_gpio_set(struct gpio_chip *chip, unsigned int pin, int value)
+static int lpi_gpio_set(struct gpio_chip *chip, unsigned int pin, int value)
 {
 	struct lpi_gpio_state *state = gpiochip_get_data(chip);
 	unsigned long config;
@@ -490,6 +490,7 @@ static void lpi_gpio_set(struct gpio_chip *chip, unsigned int pin, int value)
 	config = pinconf_to_config_packed(PIN_CONFIG_OUTPUT, value);
 
 	lpi_config_set(state->ctrl, pin, &config, 1);
+	return 0;
 }
 
 static int lpi_notifier_service_cb(struct notifier_block *this,
@@ -694,6 +695,13 @@ static int lpi_pinctrl_probe(struct platform_device *pdev)
 		return -EPROBE_DEFER;
 	}
 
+	lpass_core_hw_vote = devm_clk_get(&pdev->dev, "lpass_core_hw_vote");
+	if (IS_ERR(lpass_core_hw_vote) && PTR_ERR(lpass_core_hw_vote) == -EPROBE_DEFER)
+		return -EPROBE_DEFER;
+	lpass_audio_hw_vote = devm_clk_get(&pdev->dev, "lpass_audio_hw_vote");
+	if (IS_ERR(lpass_audio_hw_vote) && PTR_ERR(lpass_audio_hw_vote) == -EPROBE_DEFER)
+		return -EPROBE_DEFER;
+
 	ret = of_property_read_u32(dev->of_node, "reg", &reg);
 	if (ret < 0) {
 		dev_err(dev, "missing base address\n");
@@ -854,8 +862,7 @@ static int lpi_pinctrl_probe(struct platform_device *pdev)
 		goto err_range;
 	}
 
-	/* Register LPASS core hw vote */
-	lpass_core_hw_vote = devm_clk_get(&pdev->dev, "lpass_core_hw_vote");
+	/* Register LPASS core hw vote (already fetched above) */
 	if (IS_ERR(lpass_core_hw_vote)) {
 		ret = PTR_ERR(lpass_core_hw_vote);
 		dev_dbg(&pdev->dev, "%s: clk get %s failed %d\n",
@@ -865,8 +872,7 @@ static int lpi_pinctrl_probe(struct platform_device *pdev)
 	}
 	state->lpass_core_hw_vote = lpass_core_hw_vote;
 
-	/* Register LPASS audio hw vote */
-	lpass_audio_hw_vote = devm_clk_get(&pdev->dev, "lpass_audio_hw_vote");
+	/* Register LPASS audio hw vote (already fetched above) */
 	if (IS_ERR(lpass_audio_hw_vote)) {
 		ret = PTR_ERR(lpass_audio_hw_vote);
 		dev_dbg(&pdev->dev, "%s: clk get %s failed %d\n",
@@ -895,7 +901,7 @@ err_io:
 	return ret;
 }
 
-static int lpi_pinctrl_remove(struct platform_device *pdev)
+static void lpi_pinctrl_remove(struct platform_device *pdev)
 {
 	struct lpi_gpio_state *state = platform_get_drvdata(pdev);
 
@@ -908,7 +914,7 @@ static int lpi_pinctrl_remove(struct platform_device *pdev)
 	mutex_destroy(&state->core_hw_vote_lock);
 	mutex_destroy(&state->slew_access_lock);
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id lpi_pinctrl_of_match[] = {
@@ -1006,3 +1012,5 @@ module_platform_driver(lpi_pinctrl_driver);
 
 MODULE_DESCRIPTION("QTI LPI GPIO pin control driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

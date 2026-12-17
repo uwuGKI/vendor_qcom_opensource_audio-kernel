@@ -43,7 +43,7 @@ struct msm_audio_ion_private {
 
 struct msm_audio_alloc_data {
 	size_t len;
-	struct dma_buf_map *vmap;
+	struct iosys_map *vmap;
 	struct dma_buf *dma_buf;
 	struct dma_buf_attachment *attach;
 	struct sg_table *table;
@@ -141,7 +141,7 @@ static int msm_audio_dma_buf_map(struct dma_buf *dma_buf,
 	 * read buffer, hence the request is bi-directional
 	 * to accommodate both read and write mappings.
 	 */
-	alloc_data->table = dma_buf_map_attachment(alloc_data->attach,
+	alloc_data->table = dma_buf_map_attachment_unlocked(alloc_data->attach,
 				DMA_BIDIRECTIONAL);
 	if (IS_ERR(alloc_data->table)) {
 		rc = PTR_ERR(alloc_data->table);
@@ -194,7 +194,7 @@ static int msm_audio_dma_buf_unmap(struct dma_buf *dma_buf, bool cma_mem)
 
 		if (alloc_data->dma_buf == dma_buf) {
 			found = true;
-			dma_buf_unmap_attachment(alloc_data->attach,
+			dma_buf_unmap_attachment_unlocked(alloc_data->attach,
 						 alloc_data->table,
 						 DMA_BIDIRECTIONAL);
 
@@ -426,7 +426,7 @@ err:
 }
 
 static int msm_audio_ion_map_kernel(struct dma_buf *dma_buf,
-				struct dma_buf_map *dma_vmap)
+				struct iosys_map *dma_vmap)
 {
 	int rc = 0;
 	struct msm_audio_alloc_data *alloc_data = NULL;
@@ -465,7 +465,7 @@ exit:
 static int msm_audio_ion_unmap_kernel(struct dma_buf *dma_buf)
 {
 	int rc = 0;
-	struct dma_buf_map *dma_vmap = NULL
+	struct iosys_map *dma_vmap = NULL
 	struct msm_audio_alloc_data *alloc_data = NULL;
 	struct device *cb_dev = msm_audio_ion_data.cb_dev;
 
@@ -505,7 +505,7 @@ err:
 }
 
 static int msm_audio_ion_map_buf(struct dma_buf *dma_buf, dma_addr_t *paddr,
-				 size_t *plen, struct dma_buf_map *dma_vmap)
+				 size_t *plen, struct iosys_map *dma_vmap)
 {
 	int rc = 0;
 
@@ -557,7 +557,7 @@ err:
  * Returns 0 on success or error on failure
  */
 int msm_audio_ion_alloc(struct dma_buf **dma_buf, size_t bufsz,
-			dma_addr_t *paddr, size_t *plen, struct dma_buf_map *dma_vmap)
+			dma_addr_t *paddr, size_t *plen, struct iosys_map *dma_vmap)
 {
 	int rc = -EINVAL;
 	unsigned long err_ion_ptr = 0;
@@ -649,7 +649,7 @@ EXPORT_SYMBOL(msm_audio_is_hypervisor_supported);
  */
 int msm_audio_ion_import(struct dma_buf **dma_buf, int fd,
 			unsigned long *ionflag, size_t bufsz,
-			dma_addr_t *paddr, size_t *plen, struct dma_buf_map *dma_vmap)
+			dma_addr_t *paddr, size_t *plen, struct iosys_map *dma_vmap)
 {
 	int rc = 0;
 
@@ -976,7 +976,7 @@ exit:
 	return rc;
 }
 
-static int msm_audio_ion_remove(struct platform_device *pdev)
+static void msm_audio_ion_remove(struct platform_device *pdev)
 {
 	if (msm_audio_ion_data.smmu_enabled) {
 		if (msm_audio_ion_hab_handle)
@@ -986,7 +986,7 @@ static int msm_audio_ion_remove(struct platform_device *pdev)
 	}
 	msm_audio_ion_data.smmu_enabled = 0;
 	msm_audio_ion_data.device_status = 0;
-	return 0;
+	return;
 }
 
 static struct platform_driver msm_audio_ion_driver = {
@@ -1011,3 +1011,5 @@ void msm_audio_ion_exit(void)
 
 MODULE_DESCRIPTION("MSM Audio ION VM module");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

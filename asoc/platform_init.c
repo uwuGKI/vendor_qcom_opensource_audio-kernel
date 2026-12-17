@@ -22,3 +22,5 @@ module_exit(audio_platform_exit);
 
 MODULE_DESCRIPTION("Audio Platform driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

@@ -502,3 +502,5 @@ EXPORT_SYMBOL(snd_event_notify);
 
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("SND event module");
+
+MODULE_IMPORT_NS("DMA_BUF");

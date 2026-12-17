@@ -7230,13 +7230,13 @@ err:
 	return ret;
 }
 
-static int msm_asoc_machine_remove(struct platform_device *pdev)
+static void msm_asoc_machine_remove(struct platform_device *pdev)
 {
 	audio_notifier_deregister("sm8150");
 	msm_i2s_auxpcm_deinit();
 
 	msm_release_pinctrl(pdev);
-	return 0;
+	return;
 }
 
 static struct platform_driver sm8150_asoc_machine_driver = {
@@ -7267,3 +7267,5 @@ MODULE_DESCRIPTION("ALSA SoC msm");
 MODULE_LICENSE("GPL v2");
 MODULE_ALIAS("platform:" DRV_NAME);
 MODULE_DEVICE_TABLE(of, sm8150_asoc_machine_of_match);
+
+MODULE_IMPORT_NS("DMA_BUF");

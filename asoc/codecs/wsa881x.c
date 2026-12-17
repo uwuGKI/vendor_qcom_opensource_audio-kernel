@@ -1708,3 +1708,5 @@ module_exit(wsa881x_codec_exit);
 
 MODULE_DESCRIPTION("WSA881x Codec driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

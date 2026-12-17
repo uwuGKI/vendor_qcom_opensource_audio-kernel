@@ -1359,19 +1359,19 @@ static int lpass_cdc_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int lpass_cdc_remove(struct platform_device *pdev)
+static void lpass_cdc_remove(struct platform_device *pdev)
 {
 	struct lpass_cdc_priv *priv = dev_get_drvdata(&pdev->dev);
 
 	if (!priv)
-		return -EINVAL;
+		return;
 
 	of_platform_depopulate(&pdev->dev);
 	mutex_destroy(&priv->macro_lock);
 	mutex_destroy(&priv->io_lock);
 	mutex_destroy(&priv->clk_lock);
 	mutex_destroy(&priv->vote_lock);
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_PM
@@ -1411,24 +1411,12 @@ audio_vote:
 		if (ret < 0) {
 			dev_err_ratelimited(dev, "%s:lpass audio hw enable failed\n",
 				__func__);
-			goto core_clk_vote;
+			goto done;
 		}
 	}
 	priv->core_audio_vote_count++;
 	TRACE_PRINTK("%s: audio vote count %d\n",
 		__func__, priv->core_audio_vote_count);
-
-core_clk_vote:
-	if (priv->core_clk_vote_count == 0) {
-		ret = lpass_cdc_clk_rsc_request_clock(dev, TX_CORE_CLK,
-							  TX_CORE_CLK, true);
-		if (ret < 0) {
-			dev_err_ratelimited(dev, "%s:lpass Tx core clk enable failed\n",
-				__func__);
-			goto done;
-		}
-	}
-	priv->core_clk_vote_count++;
 
 done:
 	mutex_unlock(&priv->vote_lock);
@@ -1472,13 +1460,6 @@ int lpass_cdc_runtime_suspend(struct device *dev)
 	}
 	TRACE_PRINTK("%s: audio vote count %d\n",
 		__func__, priv->core_audio_vote_count);
-
-	if (--priv->core_clk_vote_count == 0) {
-		lpass_cdc_clk_rsc_request_clock(dev, TX_CORE_CLK,
-						  TX_CORE_CLK, false);
-	}
-	if (priv->core_clk_vote_count < 0)
-		priv->core_clk_vote_count = 0;
 
 	mutex_unlock(&priv->vote_lock);
 	TRACE_PRINTK("%s, leave\n", __func__);
@@ -1550,3 +1531,5 @@ module_exit(lpass_cdc_exit);
 
 MODULE_DESCRIPTION("LPASS Codec driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

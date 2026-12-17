@@ -178,7 +178,6 @@ static struct regmap_irq_chip wcd939x_regmap_irq_chip = {
 	.num_regs = 3,
 	.status_base = WCD939X_INTR_STATUS_0,
 	.mask_base = WCD939X_INTR_MASK_0,
-	.type_base = WCD939X_INTR_LEVEL_0,
 	.ack_base = WCD939X_INTR_CLEAR_0,
 	.use_ack = 1,
 	.runtime_pm = false,
@@ -223,7 +222,7 @@ static int wcd939x_hph_compander_get(struct snd_kcontrol *kcontrol,
 					snd_soc_kcontrol_component(kcontrol);
 	struct wcd939x_priv *wcd939x = snd_soc_component_get_drvdata(component);
 
-	int compander = ((struct soc_multi_mixer_control *)
+	int compander = ((struct soc_mixer_control *)
 			kcontrol->private_value)->shift;
 
 	ucontrol->value.integer.value[0] = wcd939x->compander_enabled[compander];
@@ -238,7 +237,7 @@ static int wcd939x_hph_compander_put(struct snd_kcontrol *kcontrol,
 					snd_soc_kcontrol_component(kcontrol);
 	struct wcd939x_priv *wcd939x = snd_soc_component_get_drvdata(component);
 
-	int compander = ((struct soc_multi_mixer_control *)
+	int compander = ((struct soc_mixer_control *)
 			kcontrol->private_value)->shift;
 
 	int value = ucontrol->value.integer.value[0];
@@ -262,7 +261,7 @@ static int wcd939x_hph_xtalk_put(struct snd_kcontrol *kcontrol,
 					snd_soc_kcontrol_component(kcontrol);
 	struct wcd939x_priv *wcd939x = snd_soc_component_get_drvdata(component);
 
-	int xtalk = ((struct soc_multi_mixer_control *)
+	int xtalk = ((struct soc_mixer_control *)
 			kcontrol->private_value)->shift;
 
 	int value = ucontrol->value.integer.value[0];
@@ -288,7 +287,7 @@ static int wcd939x_hph_xtalk_get(struct snd_kcontrol *kcontrol,
 					snd_soc_kcontrol_component(kcontrol);
 	struct wcd939x_priv *wcd939x = snd_soc_component_get_drvdata(component);
 
-	int xtalk = ((struct soc_multi_mixer_control *)
+	int xtalk = ((struct soc_mixer_control *)
 			kcontrol->private_value)->shift;
 
 	ucontrol->value.integer.value[0] = wcd939x->xtalk_enabled[xtalk];
@@ -902,6 +901,7 @@ static int  wcd939x_config_power_mode(struct snd_soc_component *component,
 	return 0;
 }
 
+#if IS_ENABLED(CONFIG_QCOM_WCD_USBSS_I2C)
 static int wcd939x_get_usbss_hph_power_mode(int hph_mode)
 {
 	switch (hph_mode) {
@@ -913,6 +913,7 @@ static int wcd939x_get_usbss_hph_power_mode(int hph_mode)
 		return 0x2;
 	}
 }
+#endif
 
 static int wcd939x_enable_hph_pcm_index(struct snd_soc_component *component,
 				int event, int hph)
@@ -1445,10 +1446,12 @@ static int wcd939x_codec_enable_hphr_pa(struct snd_soc_dapm_widget *w,
 			SND_SOC_UPDATE_BITS(component,
 					REG_FIELD_VALUE(HPH, PWR_LEVEL, 0x00));
 		}
+#if IS_ENABLED(CONFIG_QCOM_WCD_USBSS_I2C)
 		/* update USBSS power mode for AATC */
 		if (wcd939x->mbhc->wcd_mbhc.mbhc_cfg->enable_usbc_analog)
 			wcd_usbss_audio_config(NULL, WCD_USBSS_CONFIG_TYPE_POWER_MODE,
 				wcd939x_get_usbss_hph_power_mode(hph_mode));
+#endif
 		SND_SOC_UPDATE_BITS(component,
 			REG_FIELD_VALUE(VNEG_CTRL_4, ILIM_SEL, 0xD));
 		SND_SOC_UPDATE_BITS(component,
@@ -1543,9 +1546,11 @@ static int wcd939x_codec_enable_hphr_pa(struct snd_soc_dapm_widget *w,
 					REG_FIELD_VALUE(HPH, HPHR_REF_ENABLE, 0x00));
 		SND_SOC_UPDATE_BITS(component,
 					REG_FIELD_VALUE(PDM_WD_CTL1, PDM_WD_EN, 0x00));
+#if IS_ENABLED(CONFIG_QCOM_WCD_USBSS_I2C)
 		if (wcd939x->mbhc->wcd_mbhc.mbhc_cfg->enable_usbc_analog &&
 			!(snd_soc_component_read(component, WCD939X_HPH) & 0XC0))
 			wcd_usbss_audio_config(NULL, WCD_USBSS_CONFIG_TYPE_POWER_MODE, 1);
+#endif
 		wcd_cls_h_fsm(component, &wcd939x->clsh_info,
 				 WCD_CLSH_EVENT_POST_PA,
 				 WCD_CLSH_STATE_HPHR,
@@ -1598,10 +1603,12 @@ static int wcd939x_codec_enable_hphl_pa(struct snd_soc_dapm_widget *w,
 			SND_SOC_UPDATE_BITS(component,
 				REG_FIELD_VALUE(HPH, PWR_LEVEL, 0x00));
 		}
+#if IS_ENABLED(CONFIG_QCOM_WCD_USBSS_I2C)
 		/* update USBSS power mode for AATC */
 		if (wcd939x->mbhc->wcd_mbhc.mbhc_cfg->enable_usbc_analog)
 			wcd_usbss_audio_config(NULL, WCD_USBSS_CONFIG_TYPE_POWER_MODE,
 				wcd939x_get_usbss_hph_power_mode(hph_mode));
+#endif
 		SND_SOC_UPDATE_BITS(component,
 			REG_FIELD_VALUE(VNEG_CTRL_4, ILIM_SEL, 0xD));
 		SND_SOC_UPDATE_BITS(component,
@@ -1694,9 +1701,11 @@ static int wcd939x_codec_enable_hphl_pa(struct snd_soc_dapm_widget *w,
 					REG_FIELD_VALUE(HPH, HPHL_REF_ENABLE, 0x00));
 		SND_SOC_UPDATE_BITS(component,
 					REG_FIELD_VALUE(PDM_WD_CTL0, PDM_WD_EN, 0x00));
+#if IS_ENABLED(CONFIG_QCOM_WCD_USBSS_I2C)
 		if (wcd939x->mbhc->wcd_mbhc.mbhc_cfg->enable_usbc_analog &&
 			!(snd_soc_component_read(component, WCD939X_HPH) & 0XC0))
 			wcd_usbss_audio_config(NULL, WCD_USBSS_CONFIG_TYPE_POWER_MODE, 1);
+#endif
 		wcd_cls_h_fsm(component, &wcd939x->clsh_info,
 				 WCD_CLSH_EVENT_POST_PA,
 				 WCD_CLSH_STATE_HPHL,
@@ -3300,9 +3309,9 @@ static int wcd939x_get_compander(struct snd_kcontrol *kcontrol,
 				snd_soc_kcontrol_component(kcontrol);
 	struct wcd939x_priv *wcd939x = snd_soc_component_get_drvdata(component);
 	bool hphr;
-	struct soc_multi_mixer_control *mc;
+	struct soc_mixer_control *mc;
 
-	mc = (struct soc_multi_mixer_control *)(kcontrol->private_value);
+	mc = (struct soc_mixer_control *)(kcontrol->private_value);
 	hphr = mc->shift;
 
 	ucontrol->value.integer.value[0] = hphr ? wcd939x->comp2_enable :
@@ -3318,9 +3327,9 @@ static int wcd939x_set_compander(struct snd_kcontrol *kcontrol,
 	struct wcd939x_priv *wcd939x = snd_soc_component_get_drvdata(component);
 	int value = ucontrol->value.integer.value[0];
 	bool hphr;
-	struct soc_multi_mixer_control *mc;
+	struct soc_mixer_control *mc;
 
-	mc = (struct soc_multi_mixer_control *)(kcontrol->private_value);
+	mc = (struct soc_mixer_control *)(kcontrol->private_value);
 	hphr = mc->shift;
 	if (hphr)
 		wcd939x->comp2_enable = value;
@@ -4691,7 +4700,12 @@ static int wcd939x_reset(struct device *dev)
 	if (rc) {
 		dev_err_ratelimited(dev, "%s: wcd sleep state request fail!\n",
 				__func__);
+#ifndef OPLUS_ARCH_EXTENDS
+		/* fix wcd prob err when msm-cdc-pinctrl prob delay,CR3717597 */
 		return rc;
+#else /* OPLUS_ARCH_EXTENDS */
+		return -EPROBE_DEFER;
+#endif /* OPLUS_ARCH_EXTENDS */
 	}
 	/* 20us sleep required after pulling the reset gpio to LOW */
 	usleep_range(20, 30);
@@ -4700,7 +4714,12 @@ static int wcd939x_reset(struct device *dev)
 	if (rc) {
 		dev_err_ratelimited(dev, "%s: wcd active state request fail!\n",
 				__func__);
+#ifndef OPLUS_ARCH_EXTENDS
+		/* fix wcd prob err when msm-cdc-pinctrl prob delay,CR3717597 */
 		return rc;
+#else /* OPLUS_ARCH_EXTENDS */
+		return -EPROBE_DEFER;
+#endif /* OPLUS_ARCH_EXTENDS */
 	}
 	/* 20us sleep required after pulling the reset gpio to HIGH */
 	usleep_range(20, 30);
@@ -4953,8 +4972,10 @@ static void wcd939x_dt_parse_usbcss_hs_info(struct device *dev,
 								usbcss_hs->r_aud_int_fet_r_mohms,
 								usbcss_hs->r_aud_ext_fet_r_mohms);
 
+#if IS_ENABLED(CONFIG_QCOM_WCD_USBSS_I2C)
 	/* Set linearizer calibration codes to be sourced from SW */
 	wcd_usbss_linearizer_rdac_cal_code_select(LINEARIZER_SOURCE_SW);
+#endif
 }
 
 static int wcd939x_reset_low(struct device *dev)
@@ -5101,7 +5122,10 @@ static void wcd939x_update_regmap_cache(struct wcd939x_priv *wcd939x)
 
 static int wcd939x_bind(struct device *dev)
 {
-	int ret = 0, i = 0, val = 0;
+	int ret = 0, i = 0;
+#if IS_ENABLED(CONFIG_QCOM_WCD_USBSS_I2C)
+	int val = 0;
+#endif
 	struct wcd939x_pdata *pdata = dev_get_platdata(dev);
 	struct wcd939x_priv *wcd939x = dev_get_drvdata(dev);
 	u8 id1 = 0, status1 = 0;
@@ -5383,7 +5407,16 @@ static int wcd939x_probe(struct platform_device *pdev)
 	if (ret)
 		goto err_lock_init;
 
+#ifndef OPLUS_ARCH_EXTENDS
+	/* fix wcd prob err when msm-cdc-pinctrl prob delay,CR3717597 */
 	wcd939x_reset(dev);
+#else /* OPLUS_ARCH_EXTENDS */
+	ret = wcd939x_reset(dev);
+	if (ret == -EPROBE_DEFER) {
+		dev_err(dev, "%s: wcd reset failed!\n", __func__);
+		goto err_lock_init;
+	}
+#endif /* OPLUS_ARCH_EXTENDS */
 
 	wcd939x->wakeup = wcd939x_wakeup;
 
@@ -5397,7 +5430,7 @@ err:
 	return ret;
 }
 
-static int wcd939x_remove(struct platform_device *pdev)
+static void wcd939x_remove(struct platform_device *pdev)
 {
 	struct wcd939x_priv *wcd939x = NULL;
 
@@ -5407,7 +5440,7 @@ static int wcd939x_remove(struct platform_device *pdev)
 	mutex_destroy(&wcd939x->wakeup_lock);
 	dev_set_drvdata(&pdev->dev, NULL);
 
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_PM_SLEEP
@@ -5543,3 +5576,5 @@ static struct platform_driver wcd939x_codec_driver = {
 module_platform_driver(wcd939x_codec_driver);
 MODULE_DESCRIPTION("WCD939X Codec driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");

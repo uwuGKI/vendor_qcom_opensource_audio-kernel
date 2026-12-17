@@ -721,11 +721,11 @@ static int audio_ref_clk_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int audio_ref_clk_remove(struct platform_device *pdev)
+static void audio_ref_clk_remove(struct platform_device *pdev)
 {
 	audio_put_pinctrl(pdev);
 
-	return 0;
+	return;
 }
 
 static const struct of_device_id audio_ref_clk_match[] = {
@@ -757,3 +757,5 @@ void audio_ref_clk_platform_exit(void)
 
 MODULE_DESCRIPTION("Audio Ref Up Clock module platform driver");
 MODULE_LICENSE("GPL v2");
+
+MODULE_IMPORT_NS("DMA_BUF");
